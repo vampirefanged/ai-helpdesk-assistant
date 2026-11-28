@@ -133,7 +133,7 @@
 
 **AI Response**: Claude generated comprehensive documentation following the project specification: a requirements document with problem statement, objectives, functional requirements (FR-1 through FR-4), non-functional requirements, assumptions, and scope; and a README with badges, features, installation steps, usage guide, project structure tree, and future enhancements.
 
-**Student Modifications**: I customized the installation instructions for the specific dependencies used. I updated the future enhancements section to reflect realistic next steps. I also added the project structure diagram to help others understand the codebase organization.
+**Student Modifications**: I customized the installation instructions for the specific dependencies used. I updated the future enhancements section to reflect realistic next steps. I also added the project structure diagram to help others understand the codebase organization. I also included screenshots from the AI Chat Assistant Help Desk. 
 
 **Final Implementation**: Two complete documentation files ready for submission, covering all required sections specified in the project rubric.
 
@@ -145,7 +145,7 @@
 
 **AI Response**: Claude suggested test scenarios including: exact keyword matching, fuzzy matching with typos, no-match queries, ticket creation with valid/invalid data, status updates, and API error responses.
 
-**Student Modifications**: I ran through each test case manually and fixed a few issues: adjusted the fuzzy matching threshold to avoid false positives on very short queries, fixed the ticket statistics calculation for empty ticket lists, and ensured proper JSON encoding of datetime objects.
+**Student Modifications**: I ran through each test case manually and fixed a few issues: adjusted the fuzzy matching threshold to avoid false positives on very short queries, fixed the ticket statistics calculation for empty ticket lists, and ensured proper JSON encoding of datetime objects. I also ran the app and tests on Ubuntu and included a screenshot of the 35 tests passing.
 
 **Final Implementation**: All test cases passing, with the application handling edge cases gracefully including empty inputs, very long messages, invalid emails, and malformed API requests.
 
