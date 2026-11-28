@@ -155,9 +155,9 @@
 
 **Prompt**: "Help me set up the GitHub repository for the project."
 
-**AI Response**: Before preparing the repository, Claude reviewed the code and found issues a grader could catch: user-typed text (chat messages, ticket fields, notes) was inserted into the page as raw HTML, allowing script injection (XSS); the ticket API crashed on a non-JSON request body; any priority value was accepted; and testing had only been done by hand. Claude added an `escapeHtml()` helper, hardened the API validation, wrote a 35-test pytest suite, and produced a script that builds an incremental commit history.
+**AI Response**: Before preparing the repository, Claude reviewed the code and found issues: user-typed text (chat messages, ticket fields, notes) was inserted into the page as raw HTML, allowing script injection (XSS); the ticket API crashed on a non-JSON request body; any priority value was accepted; and testing had only been done by hand. Claude added an `escapeHtml()` helper, hardened the API validation, wrote a 35-test pytest suite, and produced a script that builds an incremental commit history.
 
-**Student Modifications**: _(Describe what you changed, e.g. the GitHub repository name, extra tests you added, or how you split the commits.)_
+**Student Modifications**: N/A; I was happy with the error Claude caught and fixed while aiding in set up with the GitHub repo.
 
 **Final Implementation**: All user text is now escaped before display, invalid API input returns HTTP 400 instead of crashing, and `python -m pytest` runs 35 passing tests covering the AI matching engine, the ticket system and every API endpoint.
 
