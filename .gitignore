@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environment
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data (tickets are generated at runtime)
+data/tickets.json
+
+# Local helper script (not part of the project)
+setup_git.sh
+
+# Test cache
+.pytest_cache/
