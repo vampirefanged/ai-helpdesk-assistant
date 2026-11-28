@@ -4,7 +4,6 @@ An AI-powered IT support application that provides automated responses to common
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![Flask](https://img.shields.io/badge/Flask-3.0+-green.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ## Project Overview
 
@@ -46,7 +45,7 @@ This project was developed as part of an AI-Assisted Software Development course
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/ai-helpdesk-assistant.git
+   git clone https://github.com/vampirefanged/ai-helpdesk-assistant.git
    cd ai-helpdesk-assistant
    ```
 
