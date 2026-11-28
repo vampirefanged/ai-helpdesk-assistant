@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}AI Help Desk Assistant - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>AI-Powered IT Help Desk</h1>
+        <p>Get instant answers to your IT questions, browse our knowledge base, or submit a support ticket.</p>
+        <div class="hero-buttons">
+            <a href="/chat" class="btn btn-primary btn-lg">
+                💬 Start Chat
+            </a>
+            <a href="/knowledge-base" class="btn btn-secondary btn-lg">
+                📚 Browse Knowledge Base
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Search -->
+<section class="section">
+    <div class="container">
+        <div class="search-box">
+            <h2>How can we help you today?</h2>
+            <div class="search-input-group">
+                <input type="text" id="quickSearch" class="search-input"
+                       placeholder="Describe your issue (e.g., 'can't connect to WiFi')"
+                       autocomplete="off">
+                <button class="btn btn-primary" onclick="quickSearch()">Search</button>
+            </div>
+            <div id="quickResults" class="quick-results"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Grid -->
+<section class="section section-gray">
+    <div class="container">
+        <h2 class="section-title">Browse by Category</h2>
+        <div class="categories-grid">
+            {% for category in categories %}
+            <a href="/knowledge-base/{{ category.key }}" class="category-card">
+                <span class="category-icon">{{ category.icon }}</span>
+                <h3>{{ category.title }}</h3>
+                <p>{{ category.count }} article{{ 's' if category.count != 1 else '' }}</p>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Dashboard Stats -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">Support Dashboard</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.total }}</div>
+                <div class="stat-label">Total Tickets</div>
+            </div>
+            <div class="stat-card stat-open">
+                <div class="stat-number">{{ stats.by_status.open }}</div>
+                <div class="stat-label">Open</div>
+            </div>
+            <div class="stat-card stat-progress">
+                <div class="stat-number">{{ stats.by_status.in_progress }}</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+            <div class="stat-card stat-resolved">
+                <div class="stat-number">{{ stats.by_status.resolved }}</div>
+                <div class="stat-label">Resolved</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="section section-gray">
+    <div class="container">
+        <h2 class="section-title">Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon">🤖</span>
+                <h3>AI-Powered Responses</h3>
+                <p>Get instant, intelligent answers to common IT questions using our AI knowledge base.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🎫</span>
+                <h3>Ticket System</h3>
+                <p>Submit and track support tickets for issues that need human assistance.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">📖</span>
+                <h3>Knowledge Base</h3>
+                <p>Browse categorized articles covering passwords, networking, email, and more.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">⚡</span>
+                <h3>Instant Support</h3>
+                <p>No waiting in queue — get help immediately with our 24/7 AI assistant.</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Quick search functionality on the home page
+    function quickSearch() {
+        const query = document.getElementById('quickSearch').value.trim();
+        if (!query) return;
+
+        fetch(`/api/search?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                const resultsDiv = document.getElementById('quickResults');
+                if (data.results && data.results.length > 0) {
+                    let html = '<div class="results-list">';
+                    data.results.slice(0, 3).forEach(result => {
+                        html += `
+                            <div class="result-item" onclick="window.location.href='/chat'">
+                                <span class="result-icon">${result.icon}</span>
+                                <div class="result-content">
+                                    <strong>${result.question}</strong>
+                                    <span class="result-category">${result.category}</span>
+                                </div>
+                                <span class="result-score">${Math.round(result.score * 100)}% match</span>
+                            </div>
+                        `;
+                    });
+                    html += '<p class="results-hint">Click a result or <a href="/chat">open the chat</a> for detailed help</p>';
+                    html += '</div>';
+                    resultsDiv.innerHTML = html;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="no-results">
+                            <p>No results found. Try the <a href="/chat">AI Chat</a> for more help.</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Search error:', error);
+            });
+    }
+
+    // Allow Enter key to trigger search
+    document.getElementById('quickSearch').addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
+            quickSearch();
+        }
+    });
+</script>
+{% endblock %}
