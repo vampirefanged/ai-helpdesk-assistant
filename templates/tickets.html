@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Support Tickets - Help Desk{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>🎫 Support Tickets</h1>
+        <button class="btn btn-primary" onclick="showCreateModal()">+ New Ticket</button>
+    </div>
+
+    <!-- Ticket Stats -->
+    <div class="stats-grid stats-small">
+        <div class="stat-card stat-open">
+            <div class="stat-number">{{ stats.by_status.open }}</div>
+            <div class="stat-label">Open</div>
+        </div>
+        <div class="stat-card stat-progress">
+            <div class="stat-number">{{ stats.by_status.in_progress }}</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+        <div class="stat-card stat-resolved">
+            <div class="stat-number">{{ stats.by_status.resolved }}</div>
+            <div class="stat-label">Resolved</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total }}</div>
+            <div class="stat-label">Total</div>
+        </div>
+    </div>
+
+    <!-- Tickets Table -->
+    <div class="tickets-table-container">
+        {% if tickets %}
+        <table class="tickets-table">
+            <thead>
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Subject</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                    <td><strong>{{ ticket.id }}</strong></td>
+                    <td>{{ ticket.subject }}</td>
+                    <td><span class="badge badge-category">{{ ticket.category }}</span></td>
+                    <td>
+                        <span class="badge badge-priority-{{ ticket.priority }}">
+                            {{ ticket.priority }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-status-{{ ticket.status }}">
+                            {{ ticket.status | replace('_', ' ') }}
+                        </span>
+                    </td>
+                    <td>{{ ticket.created_at | datetime }}</td>
+                    <td>
+                        <button class="btn btn-sm" onclick="viewTicket('{{ ticket.id }}')">View</button>
+                        <select class="status-select" onchange="updateStatus('{{ ticket.id }}', this.value)">
+                            <option value="">Change Status</option>
+                            <option value="open">Open</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <p>📭 No tickets yet. Click "New Ticket" to create one.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div class="modal" id="createModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Create Support Ticket</h2>
+            <button class="modal-close" onclick="hideCreateModal()">&times;</button>
+        </div>
+        <form id="ticketForm" onsubmit="submitTicket(event)">
+            <div class="form-group">
+                <label for="ticketName">Your Name *</label>
+                <input type="text" id="ticketName" required placeholder="John Doe">
+            </div>
+            <div class="form-group">
+                <label for="ticketEmail">Email Address *</label>
+                <input type="email" id="ticketEmail" required placeholder="john@company.com">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="ticketCategory">Category *</label>
+                    <select id="ticketCategory" required>
+                        <option value="">Select category</option>
+                        <option value="password">Password & Account</option>
+                        <option value="network">Network & Connectivity</option>
+                        <option value="email">Email & Communication</option>
+                        <option value="software">Software & Applications</option>
+                        <option value="hardware">Hardware & Devices</option>
+                        <option value="security">Security & Data</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ticketPriority">Priority</label>
+                    <select id="ticketPriority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="ticketSubject">Subject *</label>
+                <input type="text" id="ticketSubject" required placeholder="Brief description of your issue">
+            </div>
+            <div class="form-group">
+                <label for="ticketDescription">Description *</label>
+                <textarea id="ticketDescription" required rows="5"
+                          placeholder="Please describe your issue in detail..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="hideCreateModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Ticket</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Ticket Modal -->
+<div class="modal" id="viewModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="viewTicketTitle">Ticket Details</h2>
+            <button class="modal-close" onclick="hideViewModal()">&times;</button>
+        </div>
+        <div id="viewTicketContent"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /**
+     * Show the create ticket modal.
+     */
+    function showCreateModal() {
+        document.getElementById('createModal').classList.add('active');
+    }
+
+    /**
+     * Hide the create ticket modal.
+     */
+    function hideCreateModal() {
+        document.getElementById('createModal').classList.remove('active');
+        document.getElementById('ticketForm').reset();
+    }
+
+    /**
+     * Submit a new support ticket.
+     */
+    function submitTicket(event) {
+        event.preventDefault();
+
+        const ticketData = {
+            name: document.getElementById('ticketName').value,
+            email: document.getElementById('ticketEmail').value,
+            category: document.getElementById('ticketCategory').value,
+            priority: document.getElementById('ticketPriority').value,
+            subject: document.getElementById('ticketSubject').value,
+            description: document.getElementById('ticketDescription').value
+        };
+
+        fetch('/api/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ticketData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ticket) {
+                alert(`Ticket ${data.ticket.id} created successfully!`);
+                hideCreateModal();
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Could not create ticket'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to create ticket. Please try again.');
+        });
+    }
+
+    /**
+     * View ticket details in a modal.
+     */
+    function viewTicket(ticketId) {
+        fetch(`/api/tickets/${ticketId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.ticket) {
+                    const ticket = data.ticket;
+                    document.getElementById('viewTicketTitle').textContent = ticket.id;
+
+                    let html = `
+                        <div class="ticket-detail">
+                            <div class="detail-row">
+                                <strong>Subject:</strong> ${escapeHtml(ticket.subject)}
+                            </div>
+                            <div class="detail-row">
+                                <strong>Submitted by:</strong> ${escapeHtml(ticket.name)} (${escapeHtml(ticket.email)})
+                            </div>
+                            <div class="detail-row">
+                                <strong>Category:</strong> ${escapeHtml(ticket.category)}
+                            </div>
+                            <div class="detail-row">
+                                <strong>Priority:</strong>
+                                <span class="badge badge-priority-${ticket.priority}">${ticket.priority}</span>
+                            </div>
+                            <div class="detail-row">
+                                <strong>Status:</strong>
+                                <span class="badge badge-status-${ticket.status}">${ticket.status.replace('_', ' ')}</span>
+                            </div>
+                            <div class="detail-row">
+                                <strong>Created:</strong> ${new Date(ticket.created_at).toLocaleString()}
+                            </div>
+                            <div class="detail-row">
+                                <strong>Description:</strong>
+                                <p class="ticket-description">${escapeHtml(ticket.description)}</p>
+                            </div>
+                        </div>
+                    `;
+
+                    if (ticket.notes && ticket.notes.length > 0) {
+                        html += '<h3>Notes</h3>';
+                        ticket.notes.forEach(note => {
+                            html += `
+                                <div class="ticket-note">
+                                    <p>${escapeHtml(note.text)}</p>
+                                    <small>${new Date(note.timestamp).toLocaleString()}</small>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    document.getElementById('viewTicketContent').innerHTML = html;
+                    document.getElementById('viewModal').classList.add('active');
+                }
+            });
+    }
+
+    /**
+     * Hide the view ticket modal.
+     */
+    function hideViewModal() {
+        document.getElementById('viewModal').classList.remove('active');
+    }
+
+    /**
+     * Update a ticket's status.
+     */
+    function updateStatus(ticketId, newStatus) {
+        if (!newStatus) return;
+
+        fetch(`/api/tickets/${ticketId}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ticket) {
+                location.reload();
+            } else {
+                alert('Error updating status');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+</script>
+{% endblock %}
