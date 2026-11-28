@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Base - Help Desk{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>📚 Knowledge Base</h1>
+        <p>Browse our comprehensive IT support articles by category</p>
+    </div>
+
+    <!-- Search -->
+    <div class="kb-search">
+        <input type="text" id="kbSearch" class="search-input"
+               placeholder="Search articles..." autocomplete="off">
+        <div id="kbResults" class="kb-search-results"></div>
+    </div>
+
+    <!-- Categories Grid -->
+    <div class="kb-categories-grid">
+        {% for category in categories %}
+        <a href="/knowledge-base/{{ category.key }}" class="kb-category-card">
+            <div class="kb-category-icon">{{ category.icon }}</div>
+            <h3>{{ category.title }}</h3>
+            <p>{{ category.count }} article{{ 's' if category.count != 1 else '' }} available</p>
+            <span class="kb-category-arrow">→</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const kbSearch = document.getElementById('kbSearch');
+    const kbResults = document.getElementById('kbResults');
+    let searchTimeout;
+
+    kbSearch.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+
+        if (query.length < 2) {
+            kbResults.innerHTML = '';
+            return;
+        }
+
+        // Debounce search to avoid excessive API calls
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/search?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.results && data.results.length > 0) {
+                        let html = '';
+                        data.results.forEach(result => {
+                            html += `
+                                <div class="kb-result-item">
+                                    <span class="result-icon">${result.icon}</span>
+                                    <div>
+                                        <strong>${result.question}</strong>
+                                        <span class="result-category">${result.category}</span>
+                                        <p class="result-preview">${result.answer.substring(0, 150)}...</p>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        kbResults.innerHTML = html;
+                    } else {
+                        kbResults.innerHTML = '<p class="no-results">No articles found</p>';
+                    }
+                });
+        }, 300);
+    });
+</script>
+{% endblock %}

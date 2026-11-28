@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{{ category.title }} - Knowledge Base{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="breadcrumb">
+        <a href="/knowledge-base">Knowledge Base</a> &raquo;
+        <span>{{ category.title }}</span>
+    </div>
+
+    <div class="page-header">
+        <h1>{{ category.icon }} {{ category.title }}</h1>
+    </div>
+
+    <div class="articles-list">
+        {% for entry in category.entries %}
+        <div class="article-card">
+            <div class="article-header" onclick="toggleArticle('article-{{ loop.index }}')">
+                <h3>{{ entry.question }}</h3>
+                <div class="article-meta">
+                    <span class="badge badge-priority-{{ entry.severity }}">{{ entry.severity }}</span>
+                    <span class="article-toggle" id="toggle-article-{{ loop.index }}">▼</span>
+                </div>
+            </div>
+            <div class="article-body" id="article-{{ loop.index }}">
+                <div class="article-content">
+                    {{ entry.answer | replace('\n\n', '</p><p>') | replace('\n', '<br>') | safe }}
+                </div>
+                <div class="article-footer">
+                    <span>Was this helpful?</span>
+                    <button class="btn btn-sm btn-success" onclick="markHelpful(this)">👍 Yes</button>
+                    <button class="btn btn-sm" onclick="markNotHelpful()">👎 No</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="back-link">
+        <a href="/knowledge-base" class="btn btn-secondary">← Back to Knowledge Base</a>
+        <a href="/chat" class="btn btn-primary">💬 Ask AI Assistant</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /**
+     * Toggle the visibility of an article's answer.
+     */
+    function toggleArticle(articleId) {
+        const article = document.getElementById(articleId);
+        const toggle = document.getElementById('toggle-' + articleId);
+
+        if (article.classList.contains('open')) {
+            article.classList.remove('open');
+            toggle.textContent = '▼';
+        } else {
+            article.classList.add('open');
+            toggle.textContent = '▲';
+        }
+    }
+
+    /**
+     * Mark an article as helpful (simple feedback).
+     */
+    function markHelpful(btn) {
+        btn.textContent = '✅ Thanks!';
+        btn.disabled = true;
+    }
+
+    /**
+     * When article is not helpful, suggest the chat assistant.
+     */
+    function markNotHelpful() {
+        if (confirm('Sorry this wasn\'t helpful. Would you like to chat with our AI assistant for more help?')) {
+            window.location.href = '/chat';
+        }
+    }
+
+    // Open the first article by default
+    document.addEventListener('DOMContentLoaded', function() {
+        const firstArticle = document.getElementById('article-1');
+        const firstToggle = document.getElementById('toggle-article-1');
+        if (firstArticle) {
+            firstArticle.classList.add('open');
+            if (firstToggle) firstToggle.textContent = '▲';
+        }
+    });
+</script>
+{% endblock %}
