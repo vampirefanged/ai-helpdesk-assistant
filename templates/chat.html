@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}AI Chat Assistant - Help Desk{% endblock %}
+
+{% block content %}
+<div class="chat-page">
+    <!-- Sidebar with categories -->
+    <aside class="chat-sidebar">
+        <h3>Quick Topics</h3>
+        <div class="sidebar-categories">
+            {% for category in categories %}
+            <button class="sidebar-btn" onclick="askQuestion('{{ category.title }}')">
+                <span>{{ category.icon }}</span>
+                <span>{{ category.title }}</span>
+            </button>
+            {% endfor %}
+        </div>
+        <div class="sidebar-divider"></div>
+        <h3>Common Questions</h3>
+        <div class="common-questions">
+            <button class="question-btn" onclick="askQuestion('How do I reset my password?')">
+                Reset password
+            </button>
+            <button class="question-btn" onclick="askQuestion('I can\'t connect to WiFi')">
+                WiFi issues
+            </button>
+            <button class="question-btn" onclick="askQuestion('My email is not working')">
+                Email problems
+            </button>
+            <button class="question-btn" onclick="askQuestion('How do I install software?')">
+                Install software
+            </button>
+            <button class="question-btn" onclick="askQuestion('I think I have a virus')">
+                Virus/malware
+            </button>
+            <button class="question-btn" onclick="askQuestion('My printer is not working')">
+                Printer help
+            </button>
+        </div>
+    </aside>
+
+    <!-- Chat Area -->
+    <div class="chat-main">
+        <div class="chat-header">
+            <h2>💬 AI Help Desk Chat</h2>
+            <p>Ask me anything about IT support</p>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <!-- Welcome message -->
+            <div class="message bot-message">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <p>Hello! I'm your AI Help Desk Assistant. I can help you with:</p>
+                    <ul>
+                        <li>🔑 Password & account issues</li>
+                        <li>🌐 Network & connectivity problems</li>
+                        <li>📧 Email & communication</li>
+                        <li>💻 Software & applications</li>
+                        <li>🖥️ Hardware & devices</li>
+                        <li>🔒 Security & data protection</li>
+                    </ul>
+                    <p>Type your question below or click a quick topic to get started!</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="chat-input-group">
+                <input type="text" id="chatInput" class="chat-input"
+                       placeholder="Type your question here..."
+                       autocomplete="off" maxlength="500">
+                <button class="btn btn-primary chat-send-btn" onclick="sendMessage()" id="sendBtn">
+                    Send
+                </button>
+            </div>
+            <div class="chat-input-hint">
+                <span id="charCount">0</span>/500 characters |
+                Press Enter to send |
+                <a href="/tickets" class="create-ticket-link">Submit a ticket for complex issues</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const charCount = document.getElementById('charCount');
+
+    // Character counter
+    chatInput.addEventListener('input', function() {
+        charCount.textContent = this.value.length;
+    });
+
+    // Send message on Enter key
+    chatInput.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    /**
+     * Send a message to the AI chat API and display the response.
+     */
+    function sendMessage() {
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        // Add user message to chat (escaped to prevent HTML injection)
+        addMessage(escapeHtml(message), 'user');
+        chatInput.value = '';
+        charCount.textContent = '0';
+
+        // Show typing indicator
+        const typingId = showTyping();
+
+        // Disable send button while processing
+        sendBtn.disabled = true;
+
+        // Send to API
+        fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            removeTyping(typingId);
+            sendBtn.disabled = false;
+
+            if (data.error) {
+                addMessage('Sorry, there was an error processing your request. Please try again.', 'bot', 'error');
+                return;
+            }
+
+            // Build response HTML
+            let responseHtml = '';
+
+            // Add confidence badge
+            const confidenceClass = data.confidence === 'high' ? 'badge-success' :
+                                   data.confidence === 'medium' ? 'badge-warning' : 'badge-info';
+            responseHtml += `<div class="response-header">`;
+            responseHtml += `<span class="badge ${confidenceClass}">${data.confidence} confidence</span>`;
+            responseHtml += `<span class="badge badge-category">${data.icon} ${data.category}</span>`;
+
+            if (data.severity === 'critical' || data.severity === 'high') {
+                responseHtml += `<span class="badge badge-severity-${data.severity}">⚠️ ${data.severity} priority</span>`;
+            }
+            responseHtml += `</div>`;
+
+            // Add matched question if found
+            if (data.status !== 'not_found') {
+                responseHtml += `<p class="matched-question"><strong>📋 ${data.question}</strong></p>`;
+            }
+
+            // Format the answer with proper line breaks
+            const formattedAnswer = data.response
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>');
+            responseHtml += `<p>${formattedAnswer}</p>`;
+
+            // Add related topics
+            if (data.related && data.related.length > 0) {
+                responseHtml += '<div class="related-topics">';
+                responseHtml += '<p><strong>Related topics:</strong></p>';
+                data.related.forEach(topic => {
+                    responseHtml += `<button class="related-btn" onclick="askQuestion('${topic.question.replace(/'/g, "\\'")}')">${topic.question}</button>`;
+                });
+                responseHtml += '</div>';
+            }
+
+            // Add ticket suggestion for unresolved issues
+            responseHtml += `<div class="ticket-suggest">
+                <p>Still need help? <a href="/tickets">Submit a support ticket</a> for personalized assistance.</p>
+            </div>`;
+
+            addMessage(responseHtml, 'bot', 'html');
+        })
+        .catch(error => {
+            removeTyping(typingId);
+            sendBtn.disabled = false;
+            console.error('Chat error:', error);
+            addMessage('Sorry, something went wrong. Please try again later.', 'bot', 'error');
+        });
+    }
+
+    /**
+     * Ask a predefined question (from sidebar buttons).
+     */
+    function askQuestion(question) {
+        chatInput.value = question;
+        charCount.textContent = question.length;
+        sendMessage();
+    }
+
+    /**
+     * Add a message to the chat display.
+     */
+    function addMessage(content, sender, type = 'text') {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message`;
+
+        const avatar = sender === 'user' ? '👤' : '🤖';
+        const avatarDiv = `<div class="message-avatar">${avatar}</div>`;
+
+        let contentHtml;
+        if (type === 'html') {
+            contentHtml = `<div class="message-content">${content}</div>`;
+        } else if (type === 'error') {
+            contentHtml = `<div class="message-content error-message">${content}</div>`;
+        } else {
+            contentHtml = `<div class="message-content"><p>${content}</p></div>`;
+        }
+
+        messageDiv.innerHTML = avatarDiv + contentHtml;
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    /**
+     * Show a typing indicator while waiting for AI response.
+     */
+    function showTyping() {
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message bot-message typing-message';
+        typingDiv.id = 'typing-' + Date.now();
+        typingDiv.innerHTML = `
+            <div class="message-avatar">🤖</div>
+            <div class="message-content">
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(typingDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return typingDiv.id;
+    }
+
+    /**
+     * Remove the typing indicator.
+     */
+    function removeTyping(typingId) {
+        const typingEl = document.getElementById(typingId);
+        if (typingEl) typingEl.remove();
+    }
+
+    // Focus input on page load
+    chatInput.focus();
+</script>
+{% endblock %}
