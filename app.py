@@ -5,7 +5,7 @@ A Flask web application that provides automated IT support through
 an AI-powered knowledge base, interactive chat interface, and
 ticket management system.
 
-Author: Student Developer
+Author: Chiara Melagrani - Student Developer
 Technology: Python Flask, HTML/CSS/JavaScript
 AI Tools Used: Claude (Anthropic)
 """
@@ -312,4 +312,4 @@ def internal_server_error(error):
 # ============================================================
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=False, host="127.0.0.1", port=5000)
