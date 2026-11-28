@@ -2,7 +2,7 @@
 
 **AI Tool Used**: Claude (Anthropic)  
 **Project**: AI Help Desk Assistant  
-**Developer**: Chiara Melagrani - Student Developer  
+**Developer**: Chiara Melagrani
 **Date Range**: November 2026
 
 ---
