@@ -79,6 +79,8 @@ python -m pytest -v
 
 Tests write to a temporary file, so your real ticket data is never touched.
 
+![All 35 tests passing](screenshots/tests.png)
+
 ## Usage Guide
 
 ### Getting Quick Answers
